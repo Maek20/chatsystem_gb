@@ -15,7 +15,7 @@ services:
         depends_on:
             mysql-service:
                 condition: service_healthy
-        restart: on-failure
+        restart: "no"
         command: ["bash", "/usr/local/bin/entrypoint.development.sh"]
         healthcheck:
             test: [ "CMD", "curl", "-f", "http://localhost:8000/up" ]
