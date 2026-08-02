@@ -15,7 +15,6 @@ services:
         depends_on:
             mysql-service:
                 condition: service_healthy
-        restart: "no"
         command: ["bash", "/usr/local/bin/entrypoint.development.sh"]
         healthcheck:
             test: [ "CMD", "curl", "-f", "http://localhost:8000/up" ]
@@ -39,7 +38,6 @@ services:
         depends_on:
             laravel-service:
                 condition: service_healthy
-        restart: on-failure
         command: ["sh", "/usr/local/bin/entrypoint.development.sh"]
 
     mysql-service:
