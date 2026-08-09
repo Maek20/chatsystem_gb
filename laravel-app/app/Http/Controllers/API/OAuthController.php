@@ -8,15 +8,15 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Laravel\Socialite\Socialite;
 
-class GoogleOAuthController extends Controller
+class OAuthController extends Controller
 {
-    function googleOAuthRedirect(Request $request)
+    function OAuthRedirect(Request $request, $driver)
     {
 
         $callback_url = $request->query('callback_url', '');
         //get call back url from vue
 
-        $redirectUrl = Socialite::driver('google')
+        $redirectUrl = Socialite::driver($driver)
             //not use session
             ->stateless()
             //input url in state as encode
@@ -25,27 +25,42 @@ class GoogleOAuthController extends Controller
             ->redirect()
             // pull url as string
             ->getTargetUrl();
-            //return to frontend
+        //return to frontend
         return response(['redirect_url' => $redirectUrl], 200);
     }
 
-    function googleOAuthCallback(Request $request)
+    function OAuthCallback(Request $request, $driver)
     {
         //return callback_url
         $callback_url = base64_decode($request->query('state', ''));
         try {
             //get user from google
-            $googleUser = Socialite::driver('google')->stateless()->user();
+            $oauthUser = Socialite::driver($driver)->stateless()->user();
         } catch (\Exception $e) {
             //google error or user cancel login
-            return redirect($callback_url . '?error=google_oauth_failed');
+            return redirect($callback_url . '?error= ' . $driver . '_failed');
         }
 
-        //search user
+        $name = $oauthUser->getName();
+
+        if (empty($name)) {
+            $name = $oauthUser->getNickname();
+        }
+
+        if (empty($name)) {
+            $email = $oauthUser->getEmail();
+
+            $name = $email
+                ? explode('@', $email)[0]
+                : 'GitHub User';
+        }
+
         $user = User::firstOrCreate(
-            ['email' => $googleUser->getEmail()],
             [
-                'name' => $googleUser->getName(),
+                'email' => $oauthUser->getEmail(),
+            ],
+            [
+                'name' => $name,
             ]
         );
 
@@ -60,11 +75,11 @@ class GoogleOAuthController extends Controller
         return redirect($callback_url . '?token=' . urlencode($token));
     }
 
-    function googleOAuthExchangeToken(Request $request)
+    function OAuthExchangeToken(Request $request)
     {
         // Get the authenticated user from the temporary Bearer token
         $user = $request->user();
-     // Check whether the current token has the 'exchange-new-token' ability
+        // Check whether the current token has the 'exchange-new-token' ability
         if (!$user->currentAccessToken()->can('exchange-new-token')) {
             return response(['message' => 'Invalid token.'], 403);
         }
